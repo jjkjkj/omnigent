@@ -14,6 +14,7 @@ import {
   withBranchChoice,
   withBranchPullRequest,
 } from "@/lib/branchPullRequest";
+import { githubReadBudgetEnabled } from "@/lib/capabilities";
 import { readPullRequestRpc } from "@/lib/pullRequestRpc";
 import { usePullRequestMethodServed } from "@/pullRequestPage/pullRequestPageRoute";
 import { useIsSessionFreePullRequestScope } from "./sessionFreePullRequestScope";
@@ -64,7 +65,11 @@ export function useBranchPullRequest(
     enabled: active,
     retry: false,
     staleTime: 30_000,
-    refetchInterval: poll ? BRANCH_POLL_MS : false,
+    // With the read budget on, a branch whose PR was found isn't asked again until a refresh.
+    refetchInterval: (lookup) =>
+      poll && !(githubReadBudgetEnabled() && lookup.state.data?.status === "found")
+        ? BRANCH_POLL_MS
+        : false,
     refetchIntervalInBackground: false,
   });
   const { data, error, isPending: loading } = query;
